@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvoiceCraft - Free Invoice Generator for Contractors</title>
+    <meta name="description" content="Create professional contractor invoices in seconds. Free invoice generator for HVAC, plumbing, electrical, and roofing contractors. No signup required.">
+    <meta name="keywords" content="contractor invoice generator, free invoice template, HVAC invoice, plumbing invoice, electrical invoice, contractor billing">
+    <link rel="canonical" href="https://austinkc91.github.io/invoicecraft/">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="InvoiceCraft - Free Invoice Generator for Contractors">
+    <meta property="og:description" content="Create professional contractor invoices in seconds. Free, no signup, runs in your browser.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://austinkc91.github.io/invoicecraft/">
+
+    <!-- JSON-LD -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "InvoiceCraft",
+        "url": "https://austinkc91.github.io/invoicecraft/",
+        "description": "Free invoice generator for contractors. Create professional invoices for HVAC, plumbing, electrical, and roofing jobs.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web Browser",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        }
+    }
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #1a1a2e; line-height: 1.6; }
+
+        .header { background: linear-gradient(135deg, #1a5632 0%, #2d8a4e 100%); color: white; padding: 1.5rem 2rem; text-align: center; }
+        .header h1 { font-size: 1.8rem; margin-bottom: 0.3rem; }
+        .header p { opacity: 0.9; font-size: 0.95rem; }
+
+        .container { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem; }
+
+        .card { background: white; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .card h2 { font-size: 1.1rem; color: #1a5632; margin-bottom: 1rem; border-bottom: 2px solid #e8f5e9; padding-bottom: 0.5rem; }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem; }
+        .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 0.8rem; font-weight: 600; color: #555; margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-group input, .form-group textarea, .form-group select {
+            padding: 0.6rem; border: 1.5px solid #ddd; border-radius: 6px; font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            outline: none; border-color: #2d8a4e; box-shadow: 0 0 0 3px rgba(45,138,78,0.1);
+        }
+        textarea { resize: vertical; min-height: 60px; }
+
+        .logo-upload { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
+        .logo-preview { width: 80px; height: 80px; border: 2px dashed #ddd; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+        .logo-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .logo-preview span { font-size: 0.7rem; color: #999; text-align: center; padding: 0.3rem; }
+
+        .line-items-table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+        .line-items-table th { background: #f8f9fa; padding: 0.6rem; text-align: left; font-size: 0.75rem; text-transform: uppercase; color: #666; border-bottom: 2px solid #e0e0e0; }
+        .line-items-table td { padding: 0.4rem; border-bottom: 1px solid #f0f0f0; }
+        .line-items-table input { width: 100%; padding: 0.5rem; border: 1px solid #e0e0e0; border-radius: 4px; font-size: 0.9rem; }
+        .line-items-table .qty-col { width: 70px; }
+        .line-items-table .rate-col { width: 100px; }
+        .line-items-table .amount-col { width: 100px; text-align: right; font-weight: 600; padding-right: 0.8rem; }
+        .line-items-table .remove-col { width: 36px; text-align: center; }
+        .line-items-table .remove-btn { background: none; border: none; color: #e74c3c; cursor: pointer; font-size: 1.2rem; padding: 0.2rem; }
+        .line-items-table .remove-btn:hover { color: #c0392b; }
+
+        .totals { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; margin-top: 1rem; }
+        .total-row { display: flex; justify-content: space-between; width: 250px; padding: 0.3rem 0; }
+        .total-row.grand { font-size: 1.2rem; font-weight: 700; color: #1a5632; border-top: 2px solid #1a5632; padding-top: 0.6rem; margin-top: 0.3rem; }
+        .total-row label { color: #666; }
+
+        .btn { padding: 0.7rem 1.5rem; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: #1a5632; color: white; }
+        .btn-primary:hover { background: #145228; transform: translateY(-1px); }
+        .btn-secondary { background: #e8f5e9; color: #1a5632; }
+        .btn-secondary:hover { background: #c8e6c9; }
+        .btn-add { background: #f0f0f0; color: #333; font-size: 0.85rem; padding: 0.5rem 1rem; }
+        .btn-add:hover { background: #e0e0e0; }
+        .btn-danger { background: #fde8e8; color: #e74c3c; }
+        .btn-danger:hover { background: #fad4d4; }
+
+        .actions { display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; margin-top: 1rem; }
+
+        .payment-terms { margin-top: 0.8rem; }
+        .payment-terms select { margin-right: 1rem; }
+
+        .status-badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .status-draft { background: #fff3cd; color: #856404; }
+        .status-sent { background: #cce5ff; color: #004085; }
+        .status-paid { background: #d4edda; color: #155724; }
+        .status-overdue { background: #f8d7da; color: #721c24; }
+
+        .invoice-number-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
+        .invoice-number-row input { max-width: 200px; }
+
+        .template-select { margin-bottom: 1rem; }
+
+        .toast { position: fixed; bottom: 2rem; right: 2rem; background: #1a5632; color: white; padding: 0.8rem 1.5rem; border-radius: 8px; font-weight: 500; opacity: 0; transform: translateY(20px); transition: all 0.3s; z-index: 1000; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        .saved-invoices { margin-top: 1rem; }
+        .saved-invoice-item { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem; border: 1px solid #e0e0e0; border-radius: 6px; margin-bottom: 0.5rem; }
+        .saved-invoice-item .info { flex: 1; }
+        .saved-invoice-item .info strong { color: #1a5632; }
+        .saved-invoice-item .actions-small { display: flex; gap: 0.4rem; }
+        .saved-invoice-item .actions-small button { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+
+        .notes-section textarea { width: 100%; min-height: 80px; }
+
+        .footer { text-align: center; padding: 2rem; color: #888; font-size: 0.85rem; }
+        .footer a { color: #1a5632; text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+
+        .tax-row { display: flex; align-items: center; gap: 0.5rem; }
+        .tax-row input { width: 70px; }
+
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+            .form-row.three { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.4rem; }
+            .total-row { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>InvoiceCraft</h1>
+    <p>Free Invoice Generator for Contractors &mdash; No Signup Required</p>
+</div>
+
+<div class="container">
+
+    <!-- Template Selection -->
+    <div class="card">
+        <h2>Quick Start</h2>
+        <div class="template-select">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Trade Template</label>
+                    <select id="tradeTemplate" onchange="loadTemplate()">
+                        <option value="">Blank Invoice</option>
+                        <option value="hvac-install">HVAC Installation</option>
+                        <option value="hvac-repair">HVAC Repair/Service</option>
+                        <option value="plumbing">Plumbing</option>
+                        <option value="electrical">Electrical</option>
+                        <option value="roofing">Roofing</option>
+                        <option value="painting">Painting</option>
+                        <option value="general">General Contracting</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Invoice Status</label>
+                    <select id="invoiceStatus">
+                        <option value="draft">Draft</option>
+                        <option value="sent">Sent</option>
+                        <option value="paid">Paid</option>
+                        <option value="overdue">Overdue</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Your Company -->
+    <div class="card">
+        <h2>Your Company</h2>
+        <div class="logo-upload">
+            <div class="logo-preview" id="logoPreview" onclick="document.getElementById('logoInput').click()">
+                <span>Click to<br>upload logo</span>
+            </div>
+            <input type="file" id="logoInput" accept="image/png,image/jpeg" style="display:none" onchange="handleLogo(event)">
+            <div style="flex:1">
+                <div class="form-group">
+                    <label>Company Name</label>
+                    <input type="text" id="companyName" placeholder="Your Company LLC">
+                </div>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Address</label>
+                <input type="text" id="companyAddress" placeholder="123 Main St, City, ST 12345">
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="text" id="companyPhone" placeholder="(555) 123-4567">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="companyEmail" placeholder="info@company.com">
+            </div>
+            <div class="form-group">
+                <label>License #</label>
+                <input type="text" id="companyLicense" placeholder="HVAC-12345">
+            </div>
+        </div>
+        <div style="margin-top:0.5rem">
+            <button class="btn btn-secondary" onclick="saveDefaults()">Save as Default</button>
+            <button class="btn btn-secondary" onclick="clearDefaults()" style="margin-left:0.5rem">Clear Defaults</button>
+        </div>
+    </div>
+
+    <!-- Client Info -->
+    <div class="card">
+        <h2>Bill To</h2>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Client Name</label>
+                <input type="text" id="clientName" placeholder="John Smith">
+            </div>
+            <div class="form-group">
+                <label>Company (optional)</label>
+                <input type="text" id="clientCompany" placeholder="Smith Properties">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Address</label>
+                <input type="text" id="clientAddress" placeholder="456 Oak Ave, City, ST 12345">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="clientEmail" placeholder="john@example.com">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Phone</label>
+            <input type="text" id="clientPhone" placeholder="(555) 987-6543" style="max-width:300px">
+        </div>
+    </div>
+
+    <!-- Invoice Details -->
+    <div class="card">
+        <h2>Invoice Details</h2>
+        <div class="form-row three">
+            <div class="form-group">
+                <label>Invoice #</label>
+                <input type="text" id="invoiceNumber" placeholder="INV-001">
+            </div>
+            <div class="form-group">
+                <label>Invoice Date</label>
+                <input type="date" id="invoiceDate">
+            </div>
+            <div class="form-group">
+                <label>Due Date</label>
+                <input type="date" id="dueDate">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Payment Terms</label>
+                <select id="paymentTerms" onchange="updateDueDate()">
+                    <option value="due-receipt">Due on Receipt</option>
+                    <option value="net-15">Net 15</option>
+                    <option value="net-30" selected>Net 30</option>
+                    <option value="net-60">Net 60</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>PO / Job Reference</label>
+                <input type="text" id="poNumber" placeholder="PO-12345 or Job site address">
+            </div>
+        </div>
+    </div>
+
+    <!-- Line Items -->
+    <div class="card">
+        <h2>Line Items</h2>
+        <table class="line-items-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th class="qty-col">Qty</th>
+                    <th class="rate-col">Rate</th>
+                    <th class="amount-col">Amount</th>
+                    <th class="remove-col"></th>
+                </tr>
+            </thead>
+            <tbody id="lineItems">
+            </tbody>
+        </table>
+        <button class="btn btn-add" onclick="addLineItem()">+ Add Line Item</button>
+
+        <div class="totals">
+            <div class="total-row">
+                <label>Subtotal</label>
+                <span id="subtotal">$0.00</span>
+            </div>
+            <div class="total-row tax-row">
+                <label>Tax</label>
+                <input type="number" id="taxRate" value="0" min="0" max="100" step="0.1" style="width:60px;padding:0.3rem;border:1px solid #ddd;border-radius:4px;text-align:right" onchange="recalc()">
+                <span>%</span>
+                <span id="taxAmount" style="margin-left:auto">$0.00</span>
+            </div>
+            <div class="total-row">
+                <label>Deposit/Payment Received</label>
+                <span>-<input type="number" id="depositAmount" value="0" min="0" step="0.01" style="width:80px;padding:0.3rem;border:1px solid #ddd;border-radius:4px;text-align:right" onchange="recalc()"></span>
+            </div>
+            <div class="total-row grand">
+                <label>Balance Due</label>
+                <span id="grandTotal">$0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notes & Terms -->
+    <div class="card">
+        <h2>Notes &amp; Terms</h2>
+        <div class="form-group">
+            <label>Notes / Work Description</label>
+            <textarea id="invoiceNotes" placeholder="Description of work performed, materials used, warranty information..."></textarea>
+        </div>
+        <div class="form-group" style="margin-top:0.8rem">
+            <label>Payment Instructions</label>
+            <textarea id="paymentInstructions" placeholder="Make checks payable to Your Company LLC&#10;Venmo: @yourcompany&#10;Zelle: info@company.com"></textarea>
+        </div>
+        <div class="form-group" style="margin-top:0.8rem">
+            <label>Terms & Conditions</label>
+            <textarea id="termsConditions" placeholder="Late payments subject to 1.5% monthly finance charge. Warranty: 1 year parts and labor."></textarea>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+        <button class="btn btn-primary" onclick="generatePDF()">Download PDF Invoice</button>
+        <button class="btn btn-secondary" onclick="saveInvoice()">Save Invoice</button>
+        <button class="btn btn-secondary" onclick="newInvoice()">New Invoice</button>
+    </div>
+
+    <!-- Saved Invoices -->
+    <div class="card" id="savedInvoicesCard" style="display:none">
+        <h2>Saved Invoices</h2>
+        <div id="savedInvoicesList" class="saved-invoices"></div>
+    </div>
+
+    <!-- Features -->
+    <div class="card" style="background: #f8fdf9;">
+        <h2 style="border:none; padding:0; margin-bottom:0.5rem;">Why Contractors Choose InvoiceCraft</h2>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.9rem;">
+            <div><strong>100% Free</strong> &mdash; No hidden fees, no signup, no limits</div>
+            <div><strong>Privacy First</strong> &mdash; Everything runs in your browser</div>
+            <div><strong>Trade Templates</strong> &mdash; HVAC, plumbing, electrical, roofing & more</div>
+            <div><strong>Professional PDFs</strong> &mdash; Logo, line items, taxes, payment terms</div>
+            <div><strong>Save & Reuse</strong> &mdash; Store invoices locally for quick access</div>
+            <div><strong>Mobile Friendly</strong> &mdash; Create invoices from the job site</div>
+        </div>
+    </div>
+
+</div>
+
+<div class="footer">
+    <p>InvoiceCraft &mdash; Free Contractor Invoice Generator</p>
+    <p style="margin-top:0.3rem">
+        <a href="https://austinkc91.github.io/quotecraft/">QuoteCraft (Proposals)</a> &bull;
+        <a href="https://austinkc91.github.io/hvac-load-calculator/">HVAC Load Calculator</a> &bull;
+        <a href="https://austinkc91.github.io/text-tools/">Text Tools</a> &bull;
+        <a href="https://austinkc91.github.io/">ClawCraft Hub</a>
+    </p>
+    <p style="margin-top:0.3rem; font-size:0.75rem; color:#aaa">Your data never leaves your browser. We never see your invoices.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+// Templates
+const templates = {
+    'hvac-install': {
+        items: [
+            { desc: 'HVAC Equipment (Condenser Unit)', qty: 1, rate: 0 },
+            { desc: 'HVAC Equipment (Air Handler/Furnace)', qty: 1, rate: 0 },
+            { desc: 'Thermostat', qty: 1, rate: 0 },
+            { desc: 'Ductwork Modification', qty: 1, rate: 0 },
+            { desc: 'Refrigerant Line Set', qty: 1, rate: 0 },
+            { desc: 'Electrical Connection', qty: 1, rate: 0 },
+            { desc: 'Labor - Installation', qty: 1, rate: 0 },
+            { desc: 'Permit Fee', qty: 1, rate: 0 },
+        ],
+        notes: 'Equipment warranty: 10 years parts (manufacturer). Labor warranty: 1 year.',
+        terms: 'Payment due upon completion. Late payments subject to 1.5% monthly finance charge. All work performed to local code requirements.'
+    },
+    'hvac-repair': {
+        items: [
+            { desc: 'Service Call / Diagnostic Fee', qty: 1, rate: 89 },
+            { desc: 'Repair Labor', qty: 1, rate: 0 },
+            { desc: 'Replacement Parts', qty: 1, rate: 0 },
+            { desc: 'Refrigerant (per lb)', qty: 0, rate: 0 },
+        ],
+        notes: 'Diagnosis: [Describe issue found]. Repair performed: [Describe work done].',
+        terms: 'Payment due on receipt. 90-day warranty on parts and labor for this repair.'
+    },
+    'plumbing': {
+        items: [
+            { desc: 'Service Call', qty: 1, rate: 0 },
+            { desc: 'Plumbing Labor (per hour)', qty: 0, rate: 0 },
+            { desc: 'Materials / Fittings', qty: 1, rate: 0 },
+            { desc: 'Fixtures', qty: 0, rate: 0 },
+        ],
+        notes: 'Work performed: [Describe plumbing work completed].',
+        terms: 'Payment due on receipt. 1-year warranty on workmanship. Manufacturer warranty applies to fixtures.'
+    },
+    'electrical': {
+        items: [
+            { desc: 'Electrical Labor (per hour)', qty: 0, rate: 0 },
+            { desc: 'Wiring / Materials', qty: 1, rate: 0 },
+            { desc: 'Fixtures / Devices', qty: 0, rate: 0 },
+            { desc: 'Panel Work', qty: 0, rate: 0 },
+            { desc: 'Permit Fee', qty: 1, rate: 0 },
+        ],
+        notes: 'All work performed to NEC code standards.',
+        terms: 'Payment due Net 30. 1-year warranty on workmanship.'
+    },
+    'roofing': {
+        items: [
+            { desc: 'Tear-off Existing Roof', qty: 0, rate: 0 },
+            { desc: 'Underlayment / Ice & Water Shield', qty: 0, rate: 0 },
+            { desc: 'Shingles (per square)', qty: 0, rate: 0 },
+            { desc: 'Ridge Vent / Ventilation', qty: 0, rate: 0 },
+            { desc: 'Flashing', qty: 0, rate: 0 },
+            { desc: 'Dumpster / Debris Removal', qty: 1, rate: 0 },
+            { desc: 'Labor', qty: 1, rate: 0 },
+        ],
+        notes: 'Roof area: [X] squares. Shingle type: [Brand/Model].',
+        terms: '50% deposit required. Balance due upon completion. Workmanship warranty: 5 years.'
+    },
+    'painting': {
+        items: [
+            { desc: 'Surface Preparation (scraping, sanding, priming)', qty: 1, rate: 0 },
+            { desc: 'Paint - Exterior/Interior (per gallon)', qty: 0, rate: 0 },
+            { desc: 'Labor - Painting', qty: 0, rate: 0 },
+            { desc: 'Trim / Detail Work', qty: 1, rate: 0 },
+            { desc: 'Materials (tape, drop cloths, etc.)', qty: 1, rate: 0 },
+        ],
+        notes: 'Paint brand/color: [Specify]. Number of coats: 2.',
+        terms: 'Payment due upon completion. Touch-up warranty: 1 year.'
+    },
+    'general': {
+        items: [
+            { desc: 'Labor', qty: 0, rate: 0 },
+            { desc: 'Materials', qty: 1, rate: 0 },
+            { desc: 'Equipment Rental', qty: 0, rate: 0 },
+            { desc: 'Subcontractor', qty: 0, rate: 0 },
+            { desc: 'Permit Fee', qty: 0, rate: 0 },
+        ],
+        notes: 'Scope of work: [Describe project scope].',
+        terms: 'Payment due Net 30. Change orders require written approval and may adjust total.'
+    }
+};
+
+let logoData = null;
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    loadDefaults();
+    setInvoiceDate();
+    addLineItem();
+    addLineItem();
+    addLineItem();
+    loadSavedInvoices();
+    loadNextInvoiceNumber();
+});
+
+function setInvoiceDate() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('invoiceDate').value = today;
+    updateDueDate();
+}
+
+function updateDueDate() {
+    const terms = document.getElementById('paymentTerms').value;
+    const invoiceDate = new Date(document.getElementById('invoiceDate').value);
+    if (isNaN(invoiceDate)) return;
+
+    let days = 0;
+    if (terms === 'due-receipt') days = 0;
+    else if (terms === 'net-15') days = 15;
+    else if (terms === 'net-30') days = 30;
+    else if (terms === 'net-60') days = 60;
+    else return;
+
+    const due = new Date(invoiceDate);
+    due.setDate(due.getDate() + days);
+    document.getElementById('dueDate').value = due.toISOString().split('T')[0];
+}
+
+function loadTemplate() {
+    const sel = document.getElementById('tradeTemplate').value;
+    if (!sel) return;
+    const t = templates[sel];
+    if (!t) return;
+
+    document.getElementById('lineItems').innerHTML = '';
+    t.items.forEach(item => addLineItem(item.desc, item.qty, item.rate));
+    document.getElementById('invoiceNotes').value = t.notes || '';
+    document.getElementById('termsConditions').value = t.terms || '';
+    showToast('Template loaded');
+}
+
+function addLineItem(desc = '', qty = 1, rate = 0) {
+    const tbody = document.getElementById('lineItems');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+        <td><input type="text" placeholder="Description of work or materials" value="${desc}" oninput="recalc()"></td>
+        <td class="qty-col"><input type="number" min="0" step="1" value="${qty}" oninput="recalc()"></td>
+        <td class="rate-col"><input type="number" min="0" step="0.01" value="${rate}" oninput="recalc()"></td>
+        <td class="amount-col"><span>$0.00</span></td>
+        <td class="remove-col"><button class="remove-btn" onclick="this.closest('tr').remove();recalc()">&times;</button></td>
+    `;
+    tbody.appendChild(tr);
+    recalc();
+}
+
+function recalc() {
+    const rows = document.querySelectorAll('#lineItems tr');
+    let subtotal = 0;
+    rows.forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        const qty = parseFloat(inputs[1].value) || 0;
+        const rate = parseFloat(inputs[2].value) || 0;
+        const amount = qty * rate;
+        row.querySelector('.amount-col span').textContent = '$' + amount.toFixed(2);
+        subtotal += amount;
+    });
+
+    const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+    const taxAmount = subtotal * (taxRate / 100);
+    const deposit = parseFloat(document.getElementById('depositAmount').value) || 0;
+    const total = subtotal + taxAmount - deposit;
+
+    document.getElementById('subtotal').textContent = '$' + subtotal.toFixed(2);
+    document.getElementById('taxAmount').textContent = '$' + taxAmount.toFixed(2);
+    document.getElementById('grandTotal').textContent = '$' + total.toFixed(2);
+}
+
+function handleLogo(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 500000) { showToast('Logo must be under 500KB'); return; }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        logoData = e.target.result;
+        document.getElementById('logoPreview').innerHTML = `<img src="${logoData}" alt="Logo">`;
+        try { localStorage.setItem('invoicecraft_logo', logoData); } catch(e) {}
+    };
+    reader.readAsDataURL(file);
+}
+
+function saveDefaults() {
+    const defaults = {
+        companyName: document.getElementById('companyName').value,
+        companyAddress: document.getElementById('companyAddress').value,
+        companyPhone: document.getElementById('companyPhone').value,
+        companyEmail: document.getElementById('companyEmail').value,
+        companyLicense: document.getElementById('companyLicense').value,
+        taxRate: document.getElementById('taxRate').value,
+        paymentInstructions: document.getElementById('paymentInstructions').value,
+        termsConditions: document.getElementById('termsConditions').value,
+    };
+    localStorage.setItem('invoicecraft_defaults', JSON.stringify(defaults));
+    showToast('Defaults saved');
+}
+
+function loadDefaults() {
+    try {
+        const d = JSON.parse(localStorage.getItem('invoicecraft_defaults'));
+        if (d) {
+            if (d.companyName) document.getElementById('companyName').value = d.companyName;
+            if (d.companyAddress) document.getElementById('companyAddress').value = d.companyAddress;
+            if (d.companyPhone) document.getElementById('companyPhone').value = d.companyPhone;
+            if (d.companyEmail) document.getElementById('companyEmail').value = d.companyEmail;
+            if (d.companyLicense) document.getElementById('companyLicense').value = d.companyLicense;
+            if (d.taxRate) document.getElementById('taxRate').value = d.taxRate;
+            if (d.paymentInstructions) document.getElementById('paymentInstructions').value = d.paymentInstructions;
+            if (d.termsConditions) document.getElementById('termsConditions').value = d.termsConditions;
+        }
+        const logo = localStorage.getItem('invoicecraft_logo');
+        if (logo) {
+            logoData = logo;
+            document.getElementById('logoPreview').innerHTML = `<img src="${logoData}" alt="Logo">`;
+        }
+    } catch(e) {}
+}
+
+function clearDefaults() {
+    localStorage.removeItem('invoicecraft_defaults');
+    localStorage.removeItem('invoicecraft_logo');
+    logoData = null;
+    document.getElementById('logoPreview').innerHTML = '<span>Click to<br>upload logo</span>';
+    showToast('Defaults cleared');
+}
+
+function loadNextInvoiceNumber() {
+    try {
+        let num = parseInt(localStorage.getItem('invoicecraft_next_num')) || 1;
+        document.getElementById('invoiceNumber').value = 'INV-' + String(num).padStart(3, '0');
+    } catch(e) {
+        document.getElementById('invoiceNumber').value = 'INV-001';
+    }
+}
+
+function incrementInvoiceNumber() {
+    try {
+        let num = parseInt(localStorage.getItem('invoicecraft_next_num')) || 1;
+        localStorage.setItem('invoicecraft_next_num', num + 1);
+    } catch(e) {}
+}
+
+function getInvoiceData() {
+    const rows = document.querySelectorAll('#lineItems tr');
+    const items = [];
+    rows.forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        items.push({
+            desc: inputs[0].value,
+            qty: parseFloat(inputs[1].value) || 0,
+            rate: parseFloat(inputs[2].value) || 0,
+        });
+    });
+
+    return {
+        companyName: document.getElementById('companyName').value,
+        companyAddress: document.getElementById('companyAddress').value,
+        companyPhone: document.getElementById('companyPhone').value,
+        companyEmail: document.getElementById('companyEmail').value,
+        companyLicense: document.getElementById('companyLicense').value,
+        clientName: document.getElementById('clientName').value,
+        clientCompany: document.getElementById('clientCompany').value,
+        clientAddress: document.getElementById('clientAddress').value,
+        clientEmail: document.getElementById('clientEmail').value,
+        clientPhone: document.getElementById('clientPhone').value,
+        invoiceNumber: document.getElementById('invoiceNumber').value,
+        invoiceDate: document.getElementById('invoiceDate').value,
+        dueDate: document.getElementById('dueDate').value,
+        paymentTerms: document.getElementById('paymentTerms').value,
+        poNumber: document.getElementById('poNumber').value,
+        status: document.getElementById('invoiceStatus').value,
+        items: items,
+        taxRate: parseFloat(document.getElementById('taxRate').value) || 0,
+        deposit: parseFloat(document.getElementById('depositAmount').value) || 0,
+        notes: document.getElementById('invoiceNotes').value,
+        paymentInstructions: document.getElementById('paymentInstructions').value,
+        terms: document.getElementById('termsConditions').value,
+        logo: logoData,
+    };
+}
+
+function generatePDF() {
+    const d = getInvoiceData();
+    const doc = new jsPDF();
+    let y = 20;
+    const leftMargin = 20;
+    const rightMargin = 190;
+    const pageWidth = 170;
+
+    // Logo
+    if (d.logo) {
+        try { doc.addImage(d.logo, 'PNG', leftMargin, y, 30, 30); } catch(e) {}
+    }
+
+    // Company info (right side)
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(26, 86, 50);
+    doc.text(d.companyName || 'Your Company', d.logo ? 55 : leftMargin, y + 5);
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100);
+    let cy = y + 12;
+    if (d.companyAddress) { doc.text(d.companyAddress, d.logo ? 55 : leftMargin, cy); cy += 4.5; }
+    if (d.companyPhone) { doc.text(d.companyPhone, d.logo ? 55 : leftMargin, cy); cy += 4.5; }
+    if (d.companyEmail) { doc.text(d.companyEmail, d.logo ? 55 : leftMargin, cy); cy += 4.5; }
+    if (d.companyLicense) { doc.text('License: ' + d.companyLicense, d.logo ? 55 : leftMargin, cy); cy += 4.5; }
+
+    // INVOICE title (right aligned)
+    doc.setFontSize(28);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(26, 86, 50);
+    doc.text('INVOICE', rightMargin, y + 5, { align: 'right' });
+
+    // Invoice details (right aligned)
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(80);
+    let ry = y + 14;
+    doc.text('Invoice #: ' + d.invoiceNumber, rightMargin, ry, { align: 'right' }); ry += 5;
+    doc.text('Date: ' + formatDate(d.invoiceDate), rightMargin, ry, { align: 'right' }); ry += 5;
+    doc.text('Due: ' + formatDate(d.dueDate), rightMargin, ry, { align: 'right' }); ry += 5;
+    if (d.poNumber) { doc.text('PO/Ref: ' + d.poNumber, rightMargin, ry, { align: 'right' }); ry += 5; }
+
+    // Status badge
+    const statusColors = { draft: [133,100,4], sent: [0,64,133], paid: [21,87,36], overdue: [114,28,36] };
+    const statusBg = { draft: [255,243,205], sent: [204,229,255], paid: [212,237,218], overdue: [248,215,218] };
+    doc.setFillColor(...(statusBg[d.status] || statusBg.draft));
+    doc.roundedRect(rightMargin - 25, ry - 3, 25, 7, 2, 2, 'F');
+    doc.setFontSize(7);
+    doc.setTextColor(...(statusColors[d.status] || statusColors.draft));
+    doc.setFont('helvetica', 'bold');
+    doc.text(d.status.toUpperCase(), rightMargin - 12.5, ry + 2, { align: 'center' });
+
+    y = Math.max(cy, ry) + 12;
+
+    // Divider
+    doc.setDrawColor(200);
+    doc.line(leftMargin, y, rightMargin, y);
+    y += 8;
+
+    // Bill To
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(26, 86, 50);
+    doc.text('BILL TO', leftMargin, y);
+    y += 5;
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(40);
+    doc.setFontSize(10);
+    if (d.clientName) { doc.text(d.clientName, leftMargin, y); y += 5; }
+    doc.setFontSize(9);
+    if (d.clientCompany) { doc.text(d.clientCompany, leftMargin, y); y += 4.5; }
+    if (d.clientAddress) { doc.text(d.clientAddress, leftMargin, y); y += 4.5; }
+    if (d.clientPhone) { doc.text(d.clientPhone, leftMargin, y); y += 4.5; }
+    if (d.clientEmail) { doc.text(d.clientEmail, leftMargin, y); y += 4.5; }
+    y += 8;
+
+    // Line items table header
+    doc.setFillColor(248, 249, 250);
+    doc.rect(leftMargin, y - 4, pageWidth, 8, 'F');
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(100);
+    doc.text('DESCRIPTION', leftMargin + 2, y);
+    doc.text('QTY', 130, y, { align: 'center' });
+    doc.text('RATE', 152, y, { align: 'right' });
+    doc.text('AMOUNT', rightMargin - 2, y, { align: 'right' });
+    y += 6;
+
+    // Line items
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(40);
+    doc.setFontSize(9);
+    let subtotal = 0;
+    d.items.forEach(item => {
+        if (!item.desc && !item.qty && !item.rate) return;
+        const amount = item.qty * item.rate;
+        subtotal += amount;
+
+        if (y > 255) {
+            doc.addPage();
+            y = 20;
+        }
+
+        doc.text(item.desc || '', leftMargin + 2, y);
+        doc.text(String(item.qty), 130, y, { align: 'center' });
+        doc.text('$' + item.rate.toFixed(2), 152, y, { align: 'right' });
+        doc.text('$' + amount.toFixed(2), rightMargin - 2, y, { align: 'right' });
+
+        y += 3;
+        doc.setDrawColor(240);
+        doc.line(leftMargin, y, rightMargin, y);
+        y += 5;
+    });
+
+    y += 5;
+
+    // Totals
+    const taxAmount = subtotal * (d.taxRate / 100);
+    const total = subtotal + taxAmount - d.deposit;
+
+    const totX = 135;
+    doc.setFontSize(9);
+    doc.setTextColor(100);
+    doc.text('Subtotal:', totX, y);
+    doc.setTextColor(40);
+    doc.text('$' + subtotal.toFixed(2), rightMargin - 2, y, { align: 'right' });
+    y += 5;
+
+    if (d.taxRate > 0) {
+        doc.setTextColor(100);
+        doc.text('Tax (' + d.taxRate + '%):', totX, y);
+        doc.setTextColor(40);
+        doc.text('$' + taxAmount.toFixed(2), rightMargin - 2, y, { align: 'right' });
+        y += 5;
+    }
+
+    if (d.deposit > 0) {
+        doc.setTextColor(100);
+        doc.text('Deposit/Payment:', totX, y);
+        doc.setTextColor(40);
+        doc.text('-$' + d.deposit.toFixed(2), rightMargin - 2, y, { align: 'right' });
+        y += 5;
+    }
+
+    // Grand total
+    y += 2;
+    doc.setDrawColor(26, 86, 50);
+    doc.line(totX, y - 2, rightMargin, y - 2);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(26, 86, 50);
+    doc.text('Balance Due:', totX, y + 4);
+    doc.text('$' + total.toFixed(2), rightMargin - 2, y + 4, { align: 'right' });
+    y += 14;
+
+    // Notes
+    if (d.notes) {
+        if (y > 240) { doc.addPage(); y = 20; }
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(26, 86, 50);
+        doc.text('NOTES', leftMargin, y);
+        y += 5;
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(60);
+        doc.setFontSize(8.5);
+        const noteLines = doc.splitTextToSize(d.notes, pageWidth);
+        doc.text(noteLines, leftMargin, y);
+        y += noteLines.length * 4 + 6;
+    }
+
+    // Payment instructions
+    if (d.paymentInstructions) {
+        if (y > 240) { doc.addPage(); y = 20; }
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(26, 86, 50);
+        doc.text('PAYMENT INSTRUCTIONS', leftMargin, y);
+        y += 5;
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(60);
+        doc.setFontSize(8.5);
+        const payLines = doc.splitTextToSize(d.paymentInstructions, pageWidth);
+        doc.text(payLines, leftMargin, y);
+        y += payLines.length * 4 + 6;
+    }
+
+    // Terms
+    if (d.terms) {
+        if (y > 250) { doc.addPage(); y = 20; }
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(26, 86, 50);
+        doc.text('TERMS & CONDITIONS', leftMargin, y);
+        y += 5;
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100);
+        doc.setFontSize(7.5);
+        const termLines = doc.splitTextToSize(d.terms, pageWidth);
+        doc.text(termLines, leftMargin, y);
+    }
+
+    // Footer
+    doc.setFontSize(7);
+    doc.setTextColor(180);
+    doc.text('Generated with InvoiceCraft - austinkc91.github.io/invoicecraft', 105, 290, { align: 'center' });
+
+    const filename = (d.invoiceNumber || 'invoice') + '_' + (d.clientName || 'client').replace(/\s+/g, '-') + '.pdf';
+    doc.save(filename);
+    showToast('PDF downloaded: ' + filename);
+}
+
+function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function saveInvoice() {
+    const data = getInvoiceData();
+    let invoices = JSON.parse(localStorage.getItem('invoicecraft_invoices') || '[]');
+    const existing = invoices.findIndex(i => i.invoiceNumber === data.invoiceNumber);
+    if (existing >= 0) {
+        invoices[existing] = data;
+    } else {
+        invoices.push(data);
+        incrementInvoiceNumber();
+    }
+    localStorage.setItem('invoicecraft_invoices', JSON.stringify(invoices));
+    loadSavedInvoices();
+    showToast('Invoice saved');
+}
+
+function loadSavedInvoices() {
+    const invoices = JSON.parse(localStorage.getItem('invoicecraft_invoices') || '[]');
+    const card = document.getElementById('savedInvoicesCard');
+    const list = document.getElementById('savedInvoicesList');
+
+    if (invoices.length === 0) {
+        card.style.display = 'none';
+        return;
+    }
+
+    card.style.display = 'block';
+    list.innerHTML = '';
+    invoices.forEach((inv, i) => {
+        const subtotal = inv.items.reduce((s, it) => s + (it.qty * it.rate), 0);
+        const tax = subtotal * (inv.taxRate / 100);
+        const total = subtotal + tax - (inv.deposit || 0);
+
+        const div = document.createElement('div');
+        div.className = 'saved-invoice-item';
+        div.innerHTML = `
+            <div class="info">
+                <strong>${inv.invoiceNumber}</strong> &mdash; ${inv.clientName || 'No client'}
+                <br><small>${formatDate(inv.invoiceDate)} &bull; $${total.toFixed(2)} &bull; <span class="status-badge status-${inv.status}">${inv.status}</span></small>
+            </div>
+            <div class="actions-small">
+                <button class="btn btn-secondary" onclick="loadInvoice(${i})">Load</button>
+                <button class="btn btn-danger" onclick="deleteInvoice(${i})">Delete</button>
+            </div>
+        `;
+        list.appendChild(div);
+    });
+}
+
+function loadInvoice(index) {
+    const invoices = JSON.parse(localStorage.getItem('invoicecraft_invoices') || '[]');
+    const d = invoices[index];
+    if (!d) return;
+
+    document.getElementById('companyName').value = d.companyName || '';
+    document.getElementById('companyAddress').value = d.companyAddress || '';
+    document.getElementById('companyPhone').value = d.companyPhone || '';
+    document.getElementById('companyEmail').value = d.companyEmail || '';
+    document.getElementById('companyLicense').value = d.companyLicense || '';
+    document.getElementById('clientName').value = d.clientName || '';
+    document.getElementById('clientCompany').value = d.clientCompany || '';
+    document.getElementById('clientAddress').value = d.clientAddress || '';
+    document.getElementById('clientEmail').value = d.clientEmail || '';
+    document.getElementById('clientPhone').value = d.clientPhone || '';
+    document.getElementById('invoiceNumber').value = d.invoiceNumber || '';
+    document.getElementById('invoiceDate').value = d.invoiceDate || '';
+    document.getElementById('dueDate').value = d.dueDate || '';
+    document.getElementById('paymentTerms').value = d.paymentTerms || 'net-30';
+    document.getElementById('poNumber').value = d.poNumber || '';
+    document.getElementById('invoiceStatus').value = d.status || 'draft';
+    document.getElementById('taxRate').value = d.taxRate || 0;
+    document.getElementById('depositAmount').value = d.deposit || 0;
+    document.getElementById('invoiceNotes').value = d.notes || '';
+    document.getElementById('paymentInstructions').value = d.paymentInstructions || '';
+    document.getElementById('termsConditions').value = d.terms || '';
+
+    if (d.logo) {
+        logoData = d.logo;
+        document.getElementById('logoPreview').innerHTML = `<img src="${logoData}" alt="Logo">`;
+    }
+
+    document.getElementById('lineItems').innerHTML = '';
+    (d.items || []).forEach(item => addLineItem(item.desc, item.qty, item.rate));
+    if ((d.items || []).length === 0) { addLineItem(); addLineItem(); addLineItem(); }
+
+    recalc();
+    showToast('Invoice loaded');
+}
+
+function deleteInvoice(index) {
+    let invoices = JSON.parse(localStorage.getItem('invoicecraft_invoices') || '[]');
+    invoices.splice(index, 1);
+    localStorage.setItem('invoicecraft_invoices', JSON.stringify(invoices));
+    loadSavedInvoices();
+    showToast('Invoice deleted');
+}
+
+function newInvoice() {
+    document.getElementById('clientName').value = '';
+    document.getElementById('clientCompany').value = '';
+    document.getElementById('clientAddress').value = '';
+    document.getElementById('clientEmail').value = '';
+    document.getElementById('clientPhone').value = '';
+    document.getElementById('poNumber').value = '';
+    document.getElementById('invoiceNotes').value = '';
+    document.getElementById('depositAmount').value = 0;
+    document.getElementById('invoiceStatus').value = 'draft';
+    document.getElementById('tradeTemplate').value = '';
+
+    document.getElementById('lineItems').innerHTML = '';
+    addLineItem(); addLineItem(); addLineItem();
+
+    loadNextInvoiceNumber();
+    setInvoiceDate();
+    recalc();
+    showToast('New invoice started');
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+
+<!-- GoatCounter analytics -->
+<script data-goatcounter="https://textforge-tools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
+</body>
+</html>
